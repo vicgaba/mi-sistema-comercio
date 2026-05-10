@@ -1,0 +1,88 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // Puedes cambiarlo a "postgresql" luego en la nube
+  //url      = "file:./dev.db"
+}
+
+enum Rol {
+  DUENO
+  ENCARGADO
+  VENDEDOR
+}
+
+model Usuario {
+  id         String   @id @default(uuid())
+  nombre     String
+  email      String   @unique
+  password   String
+  rol        Rol      @default(VENDEDOR)
+  sucursalId String
+  sucursal   Sucursal @relation(fields: [sucursalId], references: [id])
+}
+
+model Sucursal {
+  id         String               @id @default(uuid())
+  nombre     String
+  usuarios   Usuario[]
+  inventario InventarioSucursal[]
+  movimientos Movimiento[]
+}
+
+model Producto {
+  id          String               @id @default(uuid())
+  nombre      String
+  sku         String               @unique
+  precioVenta Float
+  inventarios InventarioSucursal[]
+  movimientos Movimiento[]
+}
+
+model InventarioSucursal {
+  id         String   @id @default(uuid())
+  sucursalId String
+  productoId String
+  cantidad   Int      @default(0)
+  sucursal   Sucursal @relation(fields: [sucursalId], references: [id])
+  producto   Producto @relation(fields: [productoId], references: [id])
+
+  @@unique([sucursalId, productoId]) // Evita duplicar el mismo producto en la misma sede
+}
+
+model Cliente {
+  id          String      @id @default(uuid())
+  nombre      String
+  saldo       Float       @default(0)
+  movimientos Movimiento[]
+}
+
+model Proveedor {
+  id          String      @id @default(uuid())
+  nombre      String
+  saldo       Float       @default(0)
+  movimientos Movimiento[]
+}
+
+model Movimiento {
+  id          String    @id @default(uuid())
+  tipo        String    // "VENTA", "COMPRA", "AJUSTE", "PAGO"
+  cantidad    Int?
+  monto       Float     // Monto total del movimiento
+  fecha       DateTime  @default(now())
+  
+  sucursalId  String
+  sucursal    Sucursal  @relation(fields: [sucursalId], references: [id])
+  
+  productoId  String?
+  producto    Producto? @relation(fields: [productoId], references: [id])
+  
+  clienteId   String?
+  cliente     Cliente?  @relation(fields: [clienteId], references: [id])
+  
+  proveedorId String?
+  proveedor   Proveedor? @relation(fields: [proveedorId], references: [id])
+}
